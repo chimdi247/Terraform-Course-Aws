@@ -39,7 +39,7 @@ module "eks" {
   version = "~> 20.0"
 
   cluster_name    = var.cluster_name
-  cluster_version = "1.34"
+  cluster_version = "1.36"
 
   cluster_endpoint_public_access = true
 
@@ -59,7 +59,7 @@ module "eks" {
     }
   }
 
-  enable_irsa = true
+  enable_irsa                              = true
   enable_cluster_creator_admin_permissions = true
 
   tags = {
@@ -121,8 +121,11 @@ resource "kubectl_manifest" "argocd" {
     sha256(doc) => doc if trimspace(doc) != ""
   }
 
-  yaml_body = each.value
+  yaml_body          = each.value
   override_namespace = "argocd"
+
+  server_side_apply = true
+  force_conflicts   = true
 
   depends_on = [kubernetes_namespace_v1.argocd]
 }
@@ -130,6 +133,8 @@ resource "kubectl_manifest" "argocd" {
 # Patch ArgoCD server service to LoadBalancer
 resource "null_resource" "patch_argocd_service" {
   provisioner "local-exec" {
+
+    interpreter = ["C:/Program Files/Git/bin/bash.exe", "-c"]
     command = <<-EOT
       # Update kubeconfig first
       aws eks update-kubeconfig --region ${var.region} --name ${module.eks.cluster_name}
